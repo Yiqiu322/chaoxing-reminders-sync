@@ -12,6 +12,7 @@ if [[ -z "$VERSION" ]]; then
 fi
 
 mkdir -p "$OUT_DIR"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/chaoxing-release.XXXXXX")"
 cleanup() {
   if [[ -n "${WORK_DIR:-}" && -d "$WORK_DIR" ]]; then
