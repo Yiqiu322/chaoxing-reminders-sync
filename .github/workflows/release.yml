@@ -1,0 +1,59 @@
+name: Release assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "install.sh"
+      - "reminders_sync.js"
+      - "sync_service.py"
+      - "chaoxing-reminders.user.js"
+      - "scripts/build-release.sh"
+      - ".github/workflows/release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build release assets
+        shell: bash
+        run: bash scripts/build-release.sh dist
+
+      - name: Verify checksums
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import pathlib
+
+          dist = pathlib.Path("dist")
+          for line in (dist / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+              expected, name = line.split("  ", 1)
+              actual = hashlib.sha256((dist / name).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"Checksum mismatch: {name}")
+          print("Release checksums verified")
+          PY
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="$(sed -n 's|^// @version[[:space:]]*||p' chaoxing-reminders.user.js | head -n 1 | tr -d '[:space:]')"
+          tag="v${version}"
+          files=(
+            dist/SHA256SUMS.txt
+            dist/chaoxing-reminders-sync.command
+            dist/chaoxing-reminders-sync-release.zip
+          )
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --title "$tag - 一键配置脚本" --generate-notes
+          fi

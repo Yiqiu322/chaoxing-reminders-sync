@@ -101,8 +101,22 @@ PY
 
 chmod 755 "$COMMAND_PATH"
 cp "$COMMAND_PATH" "$WORK_DIR/chaoxing-reminders-sync.command"
-(cd "$WORK_DIR" && zip -q -X "$ZIP_PATH" chaoxing-reminders-sync.command)
-(cd "$OUT_DIR" && shasum -a 256 "$(basename "$COMMAND_PATH")" "$(basename "$ZIP_PATH")" > "$(basename "$CHECKSUM_PATH")")
+TZ=UTC touch -t 202601010000 "$WORK_DIR/chaoxing-reminders-sync.command"
+(cd "$WORK_DIR" && TZ=UTC zip -q -X "$ZIP_PATH" chaoxing-reminders-sync.command)
+python3 - "$OUT_DIR" "$(basename "$COMMAND_PATH")" "$(basename "$ZIP_PATH")" "$(basename "$CHECKSUM_PATH")" <<'PY'
+import hashlib
+import pathlib
+import sys
+
+out_dir = pathlib.Path(sys.argv[1])
+targets = sys.argv[2:-1]
+checksum_path = out_dir / sys.argv[-1]
+lines = []
+for name in targets:
+    digest = hashlib.sha256((out_dir / name).read_bytes()).hexdigest()
+    lines.append(f"{digest}  {name}")
+checksum_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
 
 printf '已生成 Release 资产（版本 %s）：\n' "$VERSION"
 printf '  %s\n  %s\n  %s\n' "$COMMAND_PATH" "$ZIP_PATH" "$CHECKSUM_PATH"
