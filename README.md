@@ -32,6 +32,7 @@ flowchart LR
 ├── reminders_sync.js            # 操作 macOS 提醒事项的 JXA 脚本
 ├── sync_service.py              # 仅监听本机的 HTTP 同步服务
 ├── install.sh                   # macOS 安装、授权文件生成与 LaunchAgent 配置
+├── scripts/build-release.sh     # 构建 Release 一键脚本与压缩包
 ├── .gitignore                   # 排除配置、映射、日志与本地备份
 └── README.md
 ```
@@ -44,6 +45,29 @@ flowchart LR
 - 已在浏览器中登录学习通，并能打开作业列表页面。
 
 ## 安装
+
+### 方式一：Release 一键安装（推荐）
+
+打开 [Releases](https://github.com/Yiqiu322/chaoxing-reminders-sync/releases/latest)，下载以下任一文件：
+
+- `chaoxing-reminders-sync-release.zip`：解压后得到可执行的一键脚本，推荐。
+- `chaoxing-reminders-sync.command`：直接的脚本文件。
+
+双击 `chaoxing-reminders-sync.command` 即可完成后台服务、随机密钥、本地用户脚本和 LaunchAgent 的配置。如果 macOS 提示无法验证开发者，请右键该脚本并选择「打开」。
+
+也可以在终端中执行：
+
+```bash
+curl -fL -o ~/Downloads/chaoxing-reminders-sync.command \
+  https://github.com/Yiqiu322/chaoxing-reminders-sync/releases/latest/download/chaoxing-reminders-sync.command
+chmod +x ~/Downloads/chaoxing-reminders-sync.command
+xattr -d com.apple.quarantine ~/Downloads/chaoxing-reminders-sync.command 2>/dev/null || true
+~/Downloads/chaoxing-reminders-sync.command
+```
+
+发布资产可在 `SHA256SUMS.txt` 中核对校验值。一键脚本自带全部安装文件，不会从其他来源下载代码；重复运行会保留已有的 `config.json` 和映射文件。
+
+### 方式二：从源码安装
 
 1. 获取本仓库到本机，例如：
 
@@ -59,17 +83,19 @@ flowchart LR
    ./install.sh
    ```
 
-   脚本会完成以下操作：
+两种方式都会完成以下操作：
 
-   - 将运行文件安装到 `~/Library/Application Support/ChaoxingRemindersSync/`。
-   - 首次运行生成 64 位随机十六进制同步密钥，配置文件权限设为 `600`。
-   - 把同步密钥写入本地用户脚本副本，原模板不会改变。
-   - 创建并启动 LaunchAgent：`com.codex.chaoxing-reminders`。
-   - 启动后检查 `http://127.0.0.1:43127/health`。
+- 将运行文件安装到 `~/Library/Application Support/ChaoxingRemindersSync/`。
+- 首次运行生成 64 位随机十六进制同步密钥，配置文件权限设为 `600`。
+- 把同步密钥写入本地用户脚本副本，原模板不会改变。
+- 创建并启动 LaunchAgent：`com.codex.chaoxing-reminders`。
+- 启动后检查 `http://127.0.0.1:43127/health`。
 
-   如果该目录中已有 `config.json` 和映射文件，脚本会保留现有密钥与映射。
+如果该目录中已有 `config.json` 和映射文件，脚本会保留现有密钥与映射。
 
-3. 在 Tampermonkey 管理面板中选择「实用工具 / Utilities → 从文件导入」，导入：
+### 配置 Tampermonkey 并启用同步
+
+1. 在 Tampermonkey 管理面板中选择「实用工具 / Utilities → 从文件导入」，导入：
 
    ```text
    ~/Library/Application Support/ChaoxingRemindersSync/chaoxing-reminders.user.js
@@ -77,9 +103,9 @@ flowchart LR
 
    确认脚本版本为 `3.0.0` 并处于启用状态。该本地文件已经嵌入同步密钥，请勿上传或分享。
 
-4. 首次同步时，macOS 会弹出自动化授权提示。请进入「系统设置 → 隐私与安全性 → 自动化」，允许调用 AppleScript 的进程控制「提醒事项」。不同系统版本中，提示来源可能显示为 `Python`、`osascript` 或终端。
+2. 首次同步时，macOS 会弹出自动化授权提示。请进入「系统设置 → 隐私与安全性 → 自动化」，允许调用 AppleScript 的进程控制「提醒事项」。不同系统版本中，提示来源可能显示为 `Python`、`osascript` 或终端。
 
-5. 打开学习通作业列表：
+3. 打开学习通作业列表：
 
    ```text
    https://mooc1-api.chaoxing.com/mooc-ans/mooc2/work/all-task?pageNum=1
@@ -289,6 +315,12 @@ bash -n install.sh
 python3 -m py_compile sync_service.py
 node --check reminders_sync.js
 node --check chaoxing-reminders.user.js
+```
+
+构建 Release 资产：
+
+```bash
+./scripts/build-release.sh
 ```
 
 提交前应检查真实同步密钥、绝对用户路径、提醒链接、真实映射 ID、课程与作业标题以及日志，确认没有进入工作区和 Git 历史。
