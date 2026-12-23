@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.tmp
+*.log
+*.bak-*
+config.json
+reminders_mapping.json
+tampermonkey-backup-*/
+
